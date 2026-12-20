@@ -1,0 +1,276 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Cité Impériale 3D</title>
+<meta name="claude:search" content="Jeu 3D multijoueur de construction de ville sur une grande carte : construis tes routes, bâtiments, ports, aéroports et monuments, fais de la technologie, gère taxes et employés, prononce des discours jugés par l’IA, forme une armée et attaque la base d’un autre joueur pour piller ses bâtiments. Classement mondial en direct.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0e1a2b;--p:#16273f;--p2:#1f3555;--t:#eaf2ff;--a:#ffcf5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif}
+#app{max-width:980px;margin:auto;padding:8px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:linear-gradient(135deg,var(--p2),var(--p));border-radius:14px;padding:8px 12px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;border:2px solid var(--a);flex:0 0 auto}
+.res{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.res span{background:#0006;border-radius:20px;padding:3px 10px;font-weight:600}
+#cv{position:relative;height:56vh;min-height:320px;border-radius:14px;overflow:hidden;margin:8px 0;box-shadow:0 8px 30px #0008}
+#cv canvas{display:block;touch-action:none}#zb{position:absolute;right:8px;top:8px;display:none;grid-template-columns:1fr 1fr;gap:4px}#zb button{padding:3px 8px}
+#bh{position:absolute;left:8px;top:8px;background:#000b;padding:6px 10px;border-radius:10px}
+button{font:inherit;color:var(--t);background:var(--p2);border:1px solid #fff2;border-radius:10px;padding:6px 10px;cursor:pointer}button:disabled{opacity:.5}
+.bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}.bar button{flex:0 0 auto;line-height:1.2}.bar small{display:block;opacity:.7;font-size:11px}
+button.on{outline:2px solid var(--a);background:#2c4a78}
+.tabs{display:flex;gap:6px;margin:6px 0}.tabs button{flex:1;padding:6px 2px}
+.box{background:var(--p);border-radius:14px;padding:8px;max-height:340px;overflow:auto}
+.row{display:flex;gap:8px;align-items:center;padding:6px;border-bottom:1px solid #fff1}.row .av{width:36px;height:36px;font-size:20px}
+.i{flex:1;min-width:0}.i small{opacity:.75;display:block}.ev{padding:6px 4px;border-bottom:1px solid #fff1}.ev small{opacity:.6;margin-right:6px}
+#setup{position:fixed;inset:0;background:radial-gradient(circle at 50% 0,#244a7a,#0a1220);display:grid;place-items:center;z-index:9;padding:16px}
+#setup[hidden]{display:none}.card{background:var(--p);border-radius:18px;padding:20px;width:min(420px,100%)}
+.card h1{margin:0 0 4px;color:var(--a)}input,textarea,select{width:100%;font:inherit;padding:9px;border-radius:10px;border:1px solid #fff3;background:#0b1626;color:var(--t);margin:4px 0 8px}
+.avs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.avs button{font-size:24px;padding:4px 8px}input[type=color]{height:40px;padding:2px}
+.go{width:100%;background:var(--a);color:#222;font-weight:700;padding:12px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;padding:8px 16px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;z-index:10;max-width:90vw}#toast.s{opacity:1}
+#net{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0;background:var(--p);border-radius:14px;padding:8px 12px}#net input{width:auto;flex:1;min-width:120px;margin:0}
+</style></head><body>
+<div id="setup"><div class="card"><h1>🏙️ Cité Impériale 3D</h1><p style="opacity:.8;margin:0 0 12px">Bâtis ta ville, domine le monde.</p>
+<label>Nom de ta ville<input id="nm" maxlength="24" placeholder="Ex : Neo-Paris"></label>
+<label>Nom de ton personnage<input id="my" maxlength="20" placeholder="Ex : Shixe"></label>
+<div>Ton personnage</div><div class="avs" id="avs"></div>
+<label>Couleur de ta ville<input id="co" type="color" value="#ffcf5a"></label>
+<button class="go" id="start">Fonder ma ville</button></div></div>
+<div id="app"><div class="top"><div class="av" id="hav"></div><div><b id="hn"></b><br><small id="hm" style="opacity:.7"></small></div>
+<div class="res"><span id="r1"></span><span id="r2"></span><span id="r3"></span><span id="r4"></span><span id="r5"></span><span id="r6"></span><span id="r7"></span><span id="r8"></span></div></div>
+<div id="net">🆔 Ton ID : <b id="myid">connexion…</b> <button id="cp">📋</button><input id="fid" placeholder="ID d’un ami"><button id="fj">🔗 Rejoindre</button></div>
+<div id="cv"><div id="zb"><button data-z="l">⟲</button><button data-z="r">⟳</button><button data-z="i">➕</button><button data-z="o">➖</button><button data-z="u">⬆</button><button data-z="d">⬇</button><button data-z="L">⬅</button><button data-z="R">➡</button></div>
+<div id="bh" hidden><span id="bt"></span> <button id="rt">🏳️ Retraite</button></div></div>
+<div class="bar" id="pal"></div>
+<div class="tabs"><button id="t1" class="on">🌍 Monde</button><button id="t2">📜 Direct</button><button id="t3">🏛️ Mairie</button><button id="t4">🪖 Garage</button></div>
+<div class="box" id="box"></div></div><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=36,H=36,P=x=>x-W/2+.5,DIR=[[1,0],[-1,0],[0,1],[0,-1]];
+const T=[null,
+{n:'Maison',e:'🏠',c:120,k:0,m:2,p:4,col:0xf0a96b,z:1},
+{n:'Commerce',e:'🛍️',c:300,k:20,m:5,l:1,col:0x5bbcf0,z:1.2},
+{n:'Villa luxe',e:'🏰',c:800,k:100,m:3,l:6,p:2,col:0xc78cf0,z:1.3},
+{n:'Parc',e:'🌳',c:250,k:10,l:3,h:1,col:0x4fc468,z:.1},
+{n:'Usine',e:'🏭',c:400,k:0,g:4,m:-1,col:0x9aa6b5,z:1.1},
+{n:'Banque',e:'🏦',c:1500,k:150,m:10,col:0xf0d36b,z:1.5},
+{n:'Mairie',e:'🏛️',c:2000,k:200,m:3,p:6,col:0xf2efe6,z:1.7},
+{n:'Commissariat',e:'🚓',c:600,k:60,s:5,col:0x4f7cf0,z:1.1},
+{n:'Pompiers',e:'🚒',c:600,k:60,h:1,col:0xe8452a,z:1.1},
+{n:'École',e:'🏫',c:900,k:80,m:1,h:2,col:0xf5c26b,z:1.2},
+{n:'Labo techno',e:'🔬',c:2500,k:300,m:2,col:0x7fd6d0,z:1.4},
+{n:'Base militaire',e:'🪖',c:1500,k:200,a:5,col:0x6b7b4f,z:.8},
+{n:'Port',e:'⚓',c:3000,k:300,m:12,g:4,col:0x8aa0b8,z:.5},
+{n:'Aéroport',e:'✈️',c:5000,k:500,m:22,col:0xb8bcc6,z:.3},
+{n:'Statue Liberté',e:'🗽',c:20000,k:1500,x:25,h:3,col:0xcfc6b0,z:1.2,u:1},
+{n:'Tour Eiffel',e:'🗼',c:15000,k:1000,x:20,h:2,col:0x6a5d4d,z:.5,u:1}];
+const V=[{n:'Voiture de police',e:'🚓',c:400,mk:0,need:8,k:'pol',d:'+3 🚓'},{n:'Camion de pompiers',e:'🚒',c:500,mk:0,need:9,k:'fire',d:'moins d’incendies, +😊'}];
+const U=[{n:'Char',e:'🛡️',k:'tank',c:600,mk:60,hp:70,dm:10,sp:1.4,tech:''},{n:'Hélicoptère',e:'🚁',k:'heli',c:1500,mk:120,hp:45,dm:18,sp:4,tech:'av'},{n:'Avion de chasse',e:'✈️',k:'jet',c:3000,mk:250,hp:40,dm:32,sp:9,tech:'ch'}];
+const TE=[{n:'Aviation (hélicoptères)',k:'av',c:6000,req:''},{n:'Chasseurs (avions)',k:'ch',c:15000,req:'av'},{n:'Blindage (+30 % PV)',k:'bl',c:10000,req:''}];
+const AV=['🧑‍💼','👑','🧙','🦸','🤖','🐲','🏴‍☠️','👽','🥷','🦊','🧛','🎅'];
+let me={name:'',mayor:'',av:AV[0],col:'#ffcf5a',grid:Array(W*H).fill(0),lv:Array(W*H).fill(0),emp:Array(W*H).fill(0),road:Array(W*H).fill(0),veh:{pol:0,fire:0},units:{tank:0,heli:0,jet:0},tech:{av:0,ch:0,bl:0},money:2500,mats:400,allies:[],army:0,pol:0,lux:0,pop:0,pres:0,hit:0,tax:10,hap:70,hb:0,hu:0},
+ uid='solo',db=null,others={},feed=[],lf=[],sel=0,tab=1,started=false,wired=false,tk=0,av=AV[0],az=.8,dist=30,tx=0,tz=0,wt='',bt=null,cur=null,gm={},aA=[],aB=[];
+for(let k=12;k<=24;k++){me.road[k+18*W]=1;me.road[18+k*W]=1}
+const bots=[
+{id:'b1',bot:1,name:'New York',mayor:'Maire Liberty',av:'🗽',col:'#5bbcf0',money:40000,mats:4000,allies:[],army:60,pol:30,lux:30,pop:220,pres:40},
+{id:'b2',bot:1,name:'Paris',mayor:'Madame Lumière',av:'🥖',col:'#f0a0c0',money:30000,mats:3000,allies:[],army:30,pol:40,lux:60,pop:180,pres:30},
+{id:'b3',bot:1,name:'Tokyo',mayor:'Shogun Kenji',av:'🥷',col:'#e8645a',money:35000,mats:5000,allies:[],army:45,pol:25,lux:20,pop:260,pres:20},
+{id:'b4',bot:1,name:'Dubaï',mayor:'Émir Zayd',av:'👑',col:'#f0d36b',money:60000,mats:2000,allies:[],army:25,pol:20,lux:90,pop:120,pres:50}];
+const all=()=>[...Object.values(others),...bots].filter(c=>c.id!=uid),nb=t=>me.grid.filter(x=>x==t).length,cost=t=>Math.floor(T[t].c*(1+.05*nb(t)));
+const isR=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&me.road[x+y*W],adj=(x,y)=>isR(x+1,y)||isR(x-1,y)||isR(x,y+1)||isR(x,y-1),score=c=>(c.pop|0)+(c.pres|0)*3+(c.army|0)*2+(c.lux|0);
+const st=c=>{const r={m:0,g:0,p:0,l:0,a:0,s:0,x:0,h:0};c.grid.forEach((t,i)=>{if(t){const b=T[t],v=c.lv[i];for(const k in r)r[k]+=(b[k]||0)*v*(1+.3*(c.emp[i]||0))}});return r};
+const calc=()=>{const r=st(me),u=me.units;me.army=Math.round(r.a*(1+r.x/150))+u.tank*3+u.heli*5+u.jet*8;me.pol=Math.round(r.s)+me.veh.pol*3;me.lux=Math.round(r.l);me.pop=Math.round(r.p);me.pres=Math.round(r.x);return r};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.className='s';clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='',2600)};
+function fix(){const n=W*H;['grid','lv','emp','road'].forEach(k=>{if(!Array.isArray(me[k])||me[k].length!=n)me[k]=Array(n).fill(0)});me.veh=Object.assign({pol:0,fire:0},me.veh);me.units=Object.assign({tank:0,heli:0,jet:0},me.units);me.tech=Object.assign({av:0,ch:0,bl:0},me.tech);['money','mats','tax','hap','hb','hu','hit'].forEach(k=>me[k]=+me[k]||0);if(!Array.isArray(me.allies))me.allies=[]}
+/* ---- 3D ---- */
+const R=new THREE.WebGLRenderer({antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,300),bg=new THREE.Group(),rg=new THREE.Group(),ag=new THREE.Group(),el=R.domElement;
+R.shadowMap.enabled=true;$('#cv').prepend(el);sc.background=new THREE.Color(0x8ecbff);sc.fog=new THREE.Fog(0x8ecbff,50,140);sc.add(bg,rg,ag);
+sc.add(new THREE.HemisphereLight(0xffffff,0x4a6a40,.85));
+const sun=new THREE.DirectionalLight(0xfff0d0,1.1);sun.position.set(14,26,10);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,far:90});sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.updateProjectionMatrix();sc.add(sun);
+const BX=new THREE.BoxGeometry(1,1,1),CY=new THREE.CylinderGeometry(.5,.5,1,12),CN=new THREE.ConeGeometry(.5,1,8),SP=new THREE.SphereGeometry(.5,12,8),mc={};
+const M=c=>mc[c]||(mc[c]=new THREE.MeshStandardMaterial({color:c,roughness:.65}));
+function o(g,c,w,h,d,x,y,z,p){const m=new THREE.Mesh(g,M(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x2d8fd5,roughness:.3}));sea.rotation.x=-Math.PI/2;sea.position.y=-.4;sc.add(sea);
+o(BX,0xe6d29a,W+1.6,.3,H+1.6,0,-.25,0,sc);o(BX,0x58b864,W,.3,H,0,-.15,0,sc);
+function mk(t,lv,em,x,y){const b=T[t],g=new THREE.Group(),h=b.z*(.7+.35*lv),c=b.col;g.position.set(P(x),0,P(y));
+ if(t==4){for(let i=0;i<lv+2;i++){const a=i*2.1,X=Math.cos(a)*.25,Z=Math.sin(a)*.25;o(CY,0x7a5230,.1,.4,.1,X,.2,Z,g);o(CN,0x2fa84f,.4,.7+.1*lv,.4,X,.7,Z,g)}}
+ else{o(BX,c,.8,h,.8,0,h/2,0,g);o(BX,0x2b3a52,.86,.06,.86,0,h+.03,0,g);for(let i=1;i<=lv+1;i++)o(BX,0xcfe6ff,.82,.06,.82,0,i*h/(lv+2),0,g);
+  if(t==5)o(CY,0x666f7a,.2,h*.9,.2,.25,h*1.4,.25,g);
+  if(t==3)o(CN,0x8a3fc0,.95,.45,.95,0,h+.3,0,g);
+  if(t==7){o(SP,0xf2c94c,.55,.55,.55,0,h+.25,0,g);o(BX,0xffffff,.95,.1,.95,0,.05,0,g)}
+  if(t==8){o(BX,0xff2d2d,.2,.1,.2,-.15,h+.1,0,g);o(BX,0x2d6bff,.2,.1,.2,.15,h+.1,0,g)}
+  if(t==9)o(BX,0x222222,.5,.4,.02,0,.2,.41,g);
+  if(t==10)o(CN,0xc0392b,.5,.4,.5,0,h+.25,0,g);
+  if(t==11){o(SP,0xffffff,.5,.3,.5,0,h+.15,0,g);o(CY,0x555,.05,.4,.05,0,h+.4,0,g)}
+  if(t==12){o(CY,0xdddddd,.03,.9,.03,.3,h+.45,.3,g);o(BX,0xff3030,.25,.15,.03,.42,h+.8,.3,g);o(BX,0x55633d,.3,.15,.5,-.15,h+.08,0,g)}
+  if(t==13){[0xc0392b,0x2980b9,0xf1c40f].forEach((q,i)=>o(BX,q,.28,.22,.2,-.25+i*.27,h+.12,-.15,g));o(BX,0xf1c40f,.05,.9,.05,.35,h+.45,.25,g);o(BX,0xf1c40f,.5,.05,.05,.12,h+.9,.25,g)}
+  if(t==14){o(BX,0x2f3540,.98,.04,.98,0,h+.03,0,g);o(BX,0xffffff,.05,.01,.8,0,h+.06,0,g);o(BX,0xdddddd,.18,.7,.18,.35,.5,.35,g)}
+  if(t==15){o(CY,0x5fb89a,.3,1.1,.3,0,h+.6,0,g);o(SP,0x5fb89a,.22,.22,.22,0,h+1.25,0,g);o(CY,0x5fb89a,.06,.5,.06,.15,h+1.45,0,g);o(SP,0xffd23f,.15,.15,.15,.15,h+1.75,0,g)}
+  if(t==16){o(CN,0x4a4036,.8,2.8,.8,0,1.4+h/2,0,g);o(BX,0x4a4036,.6,.06,.6,0,1.3,0,g)}}
+ for(let i=0;i<em;i++)o(SP,0xffe066,.14,.14,.14,-.3+i*.17,.07,.5,g);bg.add(g);return g}
+function show(c){while(bg.children.length)bg.remove(bg.children[0]);while(rg.children.length)rg.remove(rg.children[0]);gm={};cur=c;
+ c.road.forEach((r,i)=>{if(r)o(BX,0x3d4656,1,.03,1,P(i%W),.01,P(i/W|0),rg)});c.grid.forEach((t,i)=>{if(t)try{gm[i]=mk(t,c.lv[i]||1,c.emp?c.emp[i]||0:0,i%W,i/W|0)}catch(e){console.error(e);const g=new THREE.Group();g.position.set(P(i%W),0,P(i/W|0));o(BX,T[t].col,.8,1,.8,0,.5,0,g);bg.add(g);gm[i]=g}});ag.visible=c==me;try{syncA()}catch(e){console.error(e)}}
+const rebuild=()=>show(me);
+function car(col,k){const g=new THREE.Group();o(BX,col,.5,.14,.26,0,.12,0,g);o(BX,0xdfeaff,.26,.12,.22,-.02,.25,0,g);if(k=='pol'){o(BX,0xff2d2d,.08,.06,.1,-.02,.33,.06,g);o(BX,0x2d6bff,.08,.06,.1,-.02,.33,-.06,g)}if(k=='fire')o(BX,0xffffff,.4,.04,.04,0,.2,.14,g);return g}
+function ped(){const g=new THREE.Group();o(CY,[0xe74c3c,0x3498db,0xf1c40f,0x2ecc71,0x9b59b6][Math.random()*5|0],.12,.22,.12,0,.14,0,g);o(SP,0xf2c7a5,.11,.11,.11,0,.31,0,g);return g}
+function nxt(a){const o=DIR.filter(d=>isR(a.x+d[0],a.y+d[1])&&!(d[0]==-a.dx&&d[1]==-a.dy));const d=o.find(d=>d[0]==a.dx&&d[1]==a.dy&&Math.random()<.7)||o[Math.random()*o.length|0]||[-a.dx,-a.dy];a.dx=d[0];a.dy=d[1]}
+function syncA(){while(ag.children.length)ag.remove(ag.children[0]);aA=[];aB=[];if(cur!=me)return;const rs=[];me.road.forEach((r,i)=>{if(r)rs.push(i)});
+ const add=(g,sp,off)=>{const i=rs[Math.random()*rs.length|0],a={g,x:i%W,y:i/W|0,dx:1,dy:0,p:Math.random(),sp,off};nxt(a);aA.push(a);ag.add(g)};
+ if(rs.length){for(let i=0;i<Math.min(24,3+(rs.length/6|0));i++)add(car([0xffd166,0x6bc5f0,0xffffff,0x8cf08c,0xff8fa3][i%5]),1.4+Math.random()*.6,.18);
+  ['pol','fire'].forEach((k,j)=>{for(let i=0;i<me.veh[k];i++)add(car([0x2d6bff,0xe02a1a][j],k),1.8,.18)});
+  for(let i=0;i<Math.min(40,me.pop/3|0);i++)add(ped(),.5+Math.random()*.3,.32)}
+ me.grid.forEach((t,i)=>{if(t==13||t==14){const g=new THREE.Group();if(t==13){o(BX,0x8a2d2d,.7,.15,.25,0,.08,0,g);o(BX,0xffffff,.2,.15,.2,-.2,.22,0,g);o(BX,0x3b82c4,.3,.12,.2,.12,.22,0,g)}else{o(BX,0xf2f2f2,.8,.1,.12,0,0,0,g);o(BX,0xcfd6e0,.15,.03,.9,0,0,0,g);o(BX,0xff3030,.1,.15,.03,-.35,.08,0,g)}ag.add(g);aB.push({g,t,i,off:Math.random()*6})}})}
+function upA(t,dt){aA.forEach(a=>{a.p+=dt*a.sp;if(a.p>=1){a.p-=1;a.x+=a.dx;a.y+=a.dy;nxt(a);if(!isR(a.x+a.dx,a.y+a.dy))a.p=0}
+  a.g.position.set(P(a.x)+a.dx*a.p-a.dy*a.off,0,P(a.y)+a.dy*a.p+a.dx*a.off);a.g.rotation.y=Math.atan2(-a.dy,a.dx)});
+ aB.forEach(b=>{const x=b.i%W,y=b.i/W|0;if(b.t==13){const q=x==0?[-1,0]:x==W-1?[1,0]:y==0?[0,-1]:[0,1],s=Math.sin(t*.0007+b.off),d=2+7*(1+s);b.g.position.set(P(x)+q[0]*d,-.3,P(y)+q[1]*d);b.g.rotation.y=Math.atan2(-q[1],q[0])+(Math.cos(t*.0007+b.off)<0?Math.PI:0)}
+  else{const a=t*.0005+b.off;b.g.position.set(P(x)+Math.cos(a)*7,3.5,P(y)+Math.sin(a)*7);b.g.rotation.y=-a-Math.PI/2}})}
+const hv=new THREE.Mesh(BX,new THREE.MeshBasicMaterial({color:0xffcf5a,transparent:true,opacity:.45}));hv.scale.set(.96,.05,.96);hv.visible=false;sc.add(hv);
+const rc=new THREE.Raycaster(),pl=new THREE.Plane(new THREE.Vector3(0,1,0),0),pt=new THREE.Vector3(),pv=new THREE.Vector2();let pd=null;
+function pick(e){const r=el.getBoundingClientRect();pv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(pv,cam);if(!rc.ray.intersectPlane(pl,pt))return null;const x=Math.floor(pt.x+W/2),y=Math.floor(pt.z+H/2);return x>=0&&y>=0&&x<W&&y<H?[x,y]:null}
+const ptr=new Map(),cl=v=>Math.max(-W/2,Math.min(W/2,v));let g2=null;
+el.onpointerdown=e=>{if(e.pointerType=='mouse')ptr.clear();ptr.forEach((q,k)=>{if(e.timeStamp-q.t>3000)ptr.delete(k)});ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});el.setPointerCapture(e.pointerId);if(ptr.size==1)pd={x:e.clientX,m:0};else{pd={x:e.clientX,m:1};g2=null}};
+el.onpointermove=e=>{const q=ptr.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY;q.t=e.timeStamp}
+ if(ptr.size>=2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;if(g2){dist=Math.max(10,Math.min(70,dist*g2.d/d));const s=Math.sin(az),c=Math.cos(az),k=dist*.0025,dx=mx-g2.x,dy=my-g2.y;tx=cl(tx-(c*dx+s*dy)*k);tz=cl(tz+(s*dx-c*dy)*k)}g2={d,x:mx,y:my};return}
+ const p=pick(e);if(pd){if(sel==-3&&started&&!bt){if(p)paint(p[0],p[1]);pd.m=1;return}const dx=e.clientX-pd.x;if(Math.abs(dx)>12||pd.m){pd.m=1;az-=dx*.008;pd.x=e.clientX}}hv.visible=!!p&&!(pd&&pd.m);if(p)hv.position.set(P(p[0]),.04,P(p[1]))};
+el.onpointerup=e=>{ptr.delete(e.pointerId);g2=null;if(pd&&!pd.m&&!ptr.size){const p=pick(e);if(p)clickCell(p[0],p[1])}const r=[...ptr.values()][0];pd=r?{x:r.x,m:1}:null};
+el.onpointercancel=e=>{ptr.delete(e.pointerId);g2=null;pd=null};
+el.onwheel=e=>{e.preventDefault();dist=Math.max(10,Math.min(70,dist+e.deltaY*.03))};
+$('#zb').onclick=e=>{const z=e.target.dataset.z,s=Math.sin(az)*4,c=Math.cos(az)*4;if(z=='l')az-=.4;if(z=='r')az+=.4;if(z=='i')dist=Math.max(10,dist-5);if(z=='o')dist=Math.min(70,dist+5);
+ if(z=='u'){tx-=s;tz-=c}if(z=='d'){tx+=s;tz+=c}if(z=='L'){tx-=c;tz+=s}if(z=='R'){tx+=c;tz-=s}tx=Math.max(-W/2,Math.min(W/2,tx));tz=Math.max(-H/2,Math.min(H/2,tz))};
+function rs(){const w=$('#cv').clientWidth,h=$('#cv').clientHeight;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+let lt=0;(function f(t){const dt=Math.min(.1,(t-lt)/1000||0);lt=t;cam.position.set(tx+Math.sin(az)*Math.cos(.9)*dist,Math.sin(.9)*dist,tz+Math.cos(az)*Math.cos(.9)*dist);cam.lookAt(tx,0,tz);try{upA(t,dt);if(bt)step(dt)}catch(e){console.error(e)}R.render(sc,cam);requestAnimationFrame(f)})(0);
+/* ---- guerre ---- */
+function botBase(c){if(c._b)return c._b;const b={grid:Array(W*H).fill(0),lv:Array(W*H).fill(1),emp:Array(W*H).fill(0),road:Array(W*H).fill(0)},m=W/2;for(let k=-8;k<=8;k++){b.road[m+k+m*W]=1;b.road[m+(m+k)*W]=1}
+ let n=10+(c.pop/6|0);for(let i=0;i<900&&n>0;i++){const x=m-9+(Math.random()*18|0),y=m-9+(Math.random()*18|0),j=x+y*W;if(!b.road[j]&&!b.grid[j]&&(b.road[j+1]||b.road[j-1]||b.road[j+W]||b.road[j-W])){b.grid[j]=[1,1,1,2,2,3,4,5,6,7,8,12,15,10,11][Math.random()*15|0];b.lv[j]=1+(Math.random()*3|0);n--}}return c._b=b}
+function uMesh(k){const g=new THREE.Group();if(k=='tank'){o(BX,0x6b7b4f,.5,.18,.34,0,.15,0,g);o(BX,0x55633d,.26,.12,.22,0,.3,0,g);o(BX,0x333333,.3,.05,.05,.25,.3,0,g)}
+ else if(k=='heli'){o(BX,0x3a4a3a,.5,.2,.22,0,0,0,g);o(BX,0x3a4a3a,.4,.06,.06,-.35,.05,0,g);g.userData.r=o(BX,0x222222,.9,.02,.06,0,.16,0,g)}
+ else{o(BX,0xcfd6e0,.8,.1,.14,0,0,0,g);o(BX,0xaab3c0,.2,.03,.8,-.05,0,0,g);o(BX,0xff3030,.1,.12,.03,-.35,.08,0,g)}sc.add(g);return g}
+function fight(c,s){const b=c.grid&&c.grid.length==W*H&&c.road&&c.lv?c:botBase(c);show(b);tx=tz=0;bt={c,b,u:[],bl:[],t:0,loot:0,lg:0,dd:0,fx:[],dc:0,tt:0};
+ b.grid.forEach((t,i)=>{if(t){const h=T[t].c/12+30;bt.bl.push({i,hp:h*(b.lv[i]||1),t})}});
+ let j=0;U.forEach(u=>{for(let k=0;k<s[u.k];k++){const g=uMesh(u.k);bt.u.push({u,hp:u.hp*(1+.3*me.tech.bl),x:1+(j%8)*.6,y:1+(j/8|0)*.6,g,r:g.userData.r});j++}});$('#bh').hidden=false}
+function step(dt){const B=bt;B.t+=dt;const al=B.bl.filter(x=>x.hp>0);
+ B.u.forEach(u=>{if(u.hp<=0)return;let t=null,dd=1e9;al.forEach(x=>{const d=Math.hypot(x.i%W-u.x,(x.i/W|0)-u.y);if(d<dd){dd=d;t=x}});if(t){const X=t.i%W,Y=t.i/W|0;
+  if(dd>1.1){const s=u.u.sp*dt;u.x+=(X-u.x)/dd*s;u.y+=(Y-u.y)/dd*s;u.g.rotation.y=Math.atan2(-(Y-u.y),X-u.x)}
+  else{t.hp-=u.u.dm*dt*(1+me.pres/150);if(t.hp<=0){const v=T[t.t],l=B.b.lv[t.i]||1;B.loot+=Math.floor(v.c*.35*l);B.lg+=Math.floor(v.k*.35*l);if(gm[t.i])bg.remove(gm[t.i]);const m=new THREE.Mesh(SP,new THREE.MeshBasicMaterial({color:0xff8a1f,transparent:true}));m.position.set(P(X),.5,P(Y));sc.add(m);B.fx.push({m,t:0})}}}
+  u.g.position.set(P(u.x),u.u.k=='tank'?0:u.u.k=='heli'?1.8:2.6,P(u.y));if(u.r)u.r.rotation.y+=.9});
+ B.dc+=dt;if(B.dc>=1){B.dc=0;const lv=B.u.filter(u=>u.hp>0);if(lv.length){const v=lv[Math.random()*lv.length|0];v.hp-=((B.c.army||0)*.5+(B.c.pol||0)*.5)*.25+1;if(v.hp<=0){sc.remove(v.g);B.dd++}}}
+ B.fx=B.fx.filter(f=>{f.t+=dt;f.m.scale.setScalar(.4+f.t*3);f.m.material.opacity=Math.max(0,1-f.t*2);if(f.t>.5){sc.remove(f.m);return false}return true});
+ const live=B.u.filter(u=>u.hp>0).length,left=B.bl.filter(x=>x.hp>0).length;B.tt+=dt;if(B.tt>.3){B.tt=0;$('#bt').textContent=`⚔️ ${B.c.name} · 🪖 ${live} · 🏢 ${left}/${B.bl.length} · 💰 ${B.loot}`}
+ if(!left||!live||B.t>90||B.out)endWar()}
+function endWar(){const B=bt;bt=null;$('#bh').hidden=true;B.u.forEach(u=>{sc.remove(u.g);if(u.hp>0)me.units[u.u.k]++});B.fx.forEach(f=>sc.remove(f.m));
+ const win=!B.bl.some(x=>x.hp>0),gg=Math.min(B.loot,Math.max(0,Math.floor(B.c.money||0))),gl=Math.min(B.lg,Math.max(0,Math.floor(B.c.mats||0)));me.money+=gg;me.mats+=gl;mod(B.c,-gg,-gl);
+ log(`${win?'🏆':'💥'} ${me.name} ${win?'rase':'attaque'} ${B.c.name} : ${B.dd} unités perdues, butin ${gg}💰 ${gl}🧱`);toast(`${win?'Victoire':'Fin de l’attaque'} ! Butin ${gg}💰 ${gl}🧱`);show(me);calc();hud();save();render()}
+$('#rt').onclick=()=>{if(bt)bt.out=1};
+function attack(){if(bt)return;const c=all().find(x=>x.id==wt);if(!c)return toast('Choisis une cible.');if(allied(c))return toast('Cette ville est ton alliée.');if(!nb(12))return toast('Construis d’abord une Base militaire 🪖');
+ const s={};let n=0;U.forEach(u=>{s[u.k]=Math.min(me.units[u.k],Math.max(0,Math.floor(+$('#u_'+u.k).value||0)));n+=s[u.k]});if(!n)return toast('Choisis des unités à envoyer.');
+ U.forEach(u=>me.units[u.k]-=s[u.k]);log(`⚔️ ${me.mayor} (${me.name}) déclare la guerre à ${c.name} !`);fight(c,s);calc();hud();save()}
+/* ---- jeu ---- */
+$('#avs').innerHTML=AV.map(a=>`<button data-a="${a}" class="${a==av?'on':''}">${a}</button>`).join('');
+$('#avs').onclick=e=>{const a=e.target.dataset.a;if(a){av=a;[...$('#avs').children].forEach(b=>b.className=b.dataset.a==a?'on':'')}};
+$('#start').onclick=()=>{me.name=$('#nm').value.trim()||'Ma Cité';me.mayor=$('#my').value.trim()||'Le Maire';me.av=av;me.col=$('#co').value;go()};
+function go(){if(started)return;started=true;$('#setup').hidden=true;fix();calc();hud();pal();render();rebuild();wire();save();log(`🏙️ ${me.name} rejoint la carte, dirigée par ${me.mayor}`)}
+async function connect(){try{db=await claude.use('db');const u=await claude.use('user');if(u)uid=await u.id();
+ if(db&&!started){const s=await db.doc('cities3/'+uid).get();if(s.exists&&!started){Object.assign(me,s.data());go()}}}catch(e){}wire()}
+function wire(){if(wired||!db||!started)return;wired=true;try{
+ db.collection('cities3').onSnapshot(s=>{others={};s.docs.forEach(d=>{const v=d.data();if(d.id==uid){if((v.hit||0)>(me.hit||0)){me.money=v.money;me.mats=v.mats;me.hit=v.hit;toast('⚠️ Ta ville a été pillée !')}}else others[d.id]={...v,id:d.id}});render()});
+ db.collection('events3').orderBy('t','desc').limit(30).onSnapshot(s=>{feed=s.docs.map(d=>d.data());render()})}catch(e){}}
+function save(){if(db&&started)db.doc('cities3/'+uid).set(me).catch(()=>{})}
+function log(txt){const o={t:Date.now(),txt};if(db)db.doc('events3/'+o.t+Math.random().toString(36).slice(2,6)).set(o).catch(()=>{lf.unshift(o);render()});else{lf.unshift(o);render()}}
+function mod(c,dm,dg){c.money=Math.max(0,c.money+dm);c.mats=Math.max(0,c.mats+dg);if(!c.bot&&db){c.hit=Date.now();db.doc('cities3/'+c.id).update({money:c.money,mats:c.mats,hit:c.hit}).catch(()=>{})}}
+const allied=c=>me.allies.includes(c.id)||(c.allies||[]).includes(uid);
+function act(a,id){const c=all().find(x=>x.id==id);if(!c)return;
+ if(a=='war'){wt=id;setTab(3);return toast('Choisis tes unités et lance l’attaque.')}
+ if(a=='ally'){const i=me.allies.indexOf(id);if(i<0){me.allies.push(id);log(`🤝 ${me.name} s’allie avec ${c.name}`)}else{me.allies.splice(i,1);log(`💔 ${me.name} rompt son alliance avec ${c.name}`)}}
+ if(a=='trade'){if(me.money<100||c.mats<100)return toast('Échange impossible (100💰 contre 100🧱).');me.money-=100;me.mats+=100;mod(c,100,-100);log(`🔁 ${me.name} échange 100💰 contre 100🧱 avec ${c.name}`)}
+ hud();save();render()}
+function hud(){$('#hav').textContent=me.av;$('#hav').style.borderColor=me.col;$('#hn').textContent=me.name;$('#hm').textContent=me.mayor;
+ [`💰 ${Math.floor(me.money)}`,`🧱 ${Math.floor(me.mats)}`,`👥 ${me.pop}`,`✨ ${me.lux}`,`⚔️ ${me.army}`,`🚓 ${me.pol}`,`😊 ${me.hap} %`,`🏅 ${me.pres}`].forEach((v,i)=>$('#r'+(i+1)).textContent=v);if($('#tx'))upd()}
+function pal(){$('#pal').innerHTML=`<button data-s="-3" class="${sel==-3?'on':''}">🛣️ Route<small>10💰 · glisse</small></button><button data-s="0" class="${sel==0?'on':''}">👆 Améliorer<small>clic bâtiment</small></button><button data-s="-1" class="${sel==-1?'on':''}">💥 Détruire<small>50 % remboursé</small></button><button data-s="-2" class="${sel==-2?'on':''}">👷 Embaucher<small>100💰 · +30 %</small></button>`+
+ T.map((b,i)=>b?`<button data-s="${i}" class="${sel==i?'on':''}">${b.e} ${b.n}<small>${cost(i)}💰 ${b.k}🧱</small></button>`:'').join('')}
+$('#pal').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.s;pal()}};
+function paint(x,y){const i=x+y*W;if(me.road[i]||me.grid[i])return;if(me.money<10)return toast('Il faut 10💰 par route.');me.money-=10;me.road[i]=1;o(BX,0x3d4656,1,.03,1,P(x),.01,P(y),rg);hud()}
+function clickCell(x,y){if(!started||bt)return;const i=x+y*W;if(sel==-3){paint(x,y);return save()}
+ if(me.road[i]){if(sel==-1){me.road[i]=0;me.money+=5;show(me);hud();return save()}return toast('C’est une route.')}
+ const t=me.grid[i];
+ if(sel>0&&!t){const b=T[sel],c=cost(sel);if(!adj(x,y))return toast('Construis une route à côté d’abord.');if(sel==13&&x&&y&&x<W-1&&y<H-1)return toast('Le port se construit au bord de la carte (côté mer).');if(b.u&&nb(sel))return toast('Un seul exemplaire possible !');
+  if(me.money<c||me.mats<b.k)return toast(`Il faut ${c}💰 ${b.k}🧱`);me.money-=c;me.mats-=b.k;me.grid[i]=sel;me.lv[i]=1;toast(`${b.e} ${b.n} construit !`)}
+ else if(sel==0&&t){const b=T[t],v=me.lv[i];if(v>=3)return toast('Niveau maximum !');const c=Math.floor(b.c*v*2.2),k=b.k*v;if(me.money<c||me.mats<k)return toast(`Il faut ${c}💰 ${k}🧱`);me.money-=c;me.mats-=k;me.lv[i]++;toast('⬆️ Amélioré !')}
+ else if(sel==-1&&t){me.money+=T[t].c/2;me.grid[i]=0;me.lv[i]=0;me.emp[i]=0}
+ else if(sel==-2&&t){const m=me.lv[i]*2;if((me.emp[i]||0)>=m)return toast(`Max ${m} employés : améliore le bâtiment`);if(me.money<100)return toast('Il faut 100💰');me.money-=100;me.emp[i]=(me.emp[i]||0)+1;toast(`👷 Employé embauché (${me.emp[i]}/${m})`)}
+ else return toast(sel>0?'Case occupée.':'Choisis un outil ou un bâtiment en bas.');
+ calc();hud();rebuild();save()}
+function buyV(j){const v=V[j],cap=3*nb(v.need);if(!cap)return toast(`Construis d’abord : ${T[v.need].n}`);if(me.veh[v.k]>=cap)return toast('Garage plein : construis un autre bâtiment.');if(me.money<v.c)return toast('Pas assez d’argent.');
+ me.money-=v.c;me.veh[v.k]++;calc();rebuild();hud();save();render();toast(`${v.e} ${v.n} achetée !`)}
+function buyU(j){const u=U[j],cap=10*nb(12),tot=me.units.tank+me.units.heli+me.units.jet;if(!cap)return toast('Construis d’abord une Base militaire 🪖');if(u.tech&&!me.tech[u.tech])return toast('Recherche la technologie d’abord (🔬).');if(tot>=cap)return toast('Base pleine : construis une autre Base.');if(me.money<u.c||me.mats<u.mk)return toast('Pas assez de ressources.');
+ me.money-=u.c;me.mats-=u.mk;me.units[u.k]++;calc();hud();save();render();toast(`${u.e} ${u.n} prêt au combat !`)}
+function buyT(j){const t=TE[j],c=Math.floor(t.c*(1-Math.min(.5,.08*nb(10))));if(!nb(11))return toast('Construis d’abord un Labo techno 🔬');if(me.tech[t.k])return;if(t.req&&!me.tech[t.req])return toast('Recherche d’abord la technologie précédente.');if(me.money<c)return toast(`Il faut ${c}💰`);
+ me.money-=c;me.tech[t.k]=1;log(`🔬 ${me.name} maîtrise : ${t.n}`);hud();save();render()}
+function mairie(){$('#box').innerHTML=`<div class="ev"><b>💸 Taxes : <span id="tv"></span> %</b><input id="tx" type="range" min="0" max="30" value="${me.tax}"><small id="ti" style="opacity:.7"></small></div>
+<div class="ev"><b>👷 Employés : <span id="ne"></span></b><br><small style="opacity:.7">Outil « Embaucher » : +30 % de production chacun (100💰, salaire 2💰/s, 2 par niveau).</small></div>
+<div class="ev"><b>⚔️ Déclarer la guerre</b><br><small style="opacity:.7">Il faut une Base 🪖. Tes unités attaquent la base de l’adversaire et pillent chaque bâtiment détruit.</small><select id="wt"></select>${U.map(u=>`<div>${u.e} ${u.n} <input type="number" id="u_${u.k}" min="0" value="0" style="width:70px;display:inline-block"> / <span id="o_${u.k}"></span></div>`).join('')}<button id="wgo">🚀 Lancer l’attaque</button></div>
+<div class="ev"><b>🎤 Discours du maire</b><br><small style="opacity:.7">Écris ce que tu veux : la foule réagit : plus ton discours est soigné, mieux c’est. Il faut une Mairie 🏛️ (200💰).</small><textarea id="sp" rows="3" maxlength="400" placeholder="Habitants de ma ville, aujourd’hui…"></textarea><button id="spb">🎙️ Prononcer</button><div id="sr" style="margin-top:8px"></div></div>`;
+ $('#tx').oninput=e=>{me.tax=+e.target.value;upd()};$('#spb').onclick=speak;$('#wgo').onclick=attack;$('#wt').onchange=e=>wt=e.target.value;upd()}
+function wfill(){const s=$('#wt');if(!s)return;const L=all();if(s.options.length!=L.length)s.innerHTML=L.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(wt&&L.some(c=>c.id==wt))s.value=wt;else wt=s.value}
+function upd(){$('#tv').textContent=me.tax;$('#ne').textContent=me.emp.reduce((a,b)=>a+b,0);$('#ti').textContent=` Bonheur ${me.hap} % : plus de taxes = plus d’argent, mais des habitants en colère (émeutes sous 25 %).`;U.forEach(u=>{const s=$('#o_'+u.k);if(s)s.textContent=me.units[u.k]})}
+async function speak(){const s=$('#sp').value.trim();if(!nb(7))return toast('Construis d’abord une Mairie 🏛️');if(!s)return toast('Écris ton discours.');if(me.money<200)return toast('Il faut 200💰');
+ me.money-=200;$('#spb').disabled=true;$('#sr').textContent='🎙️ La presse et la foule réagissent…';let r=null;
+ try{const sm=await claude.use('sample');if(sm)r=await sm.json(`Tu es la presse et la foule d’un jeu de gestion de ville. Maire : ${me.mayor}. Ville : ${me.name}. Taxes : ${me.tax} %. Bonheur : ${me.hap} %. Discours prononcé : « ${s} ». Réponds UNIQUEMENT en JSON : {"presse":"gros titre de journal drôle, 120 caractères max","foule":"réaction de la foule, 160 caractères max","bonheur":entier de -30 à 30,"argent":entier de -300 à 600}. Un discours convaincant, drôle, sincère ou malin est récompensé ; insultes, mensonges grossiers ou hors-sujet sont punis.`)}catch(e){}
+ if(!r){const b=Math.max(-5,Math.min(20,Math.floor(s.length/8)-3));r={presse:'Le maire a pris la parole !',foule:'La foule applaudit poliment.',bonheur:b,argent:b*10}}
+ const b=Math.max(-30,Math.min(30,Math.round(+r.bonheur||0))),a=Math.max(-300,Math.min(600,Math.round(+r.argent||0)));me.hb=b;me.hu=Date.now()+45000;me.money=Math.max(0,me.money+a);
+ log(`🎤 ${me.mayor} (${me.name}) : « ${s.slice(0,140)} »`);log(`📰 ${String(r.presse||'').slice(0,140)}`);
+ if($('#spb'))$('#spb').disabled=false;if($('#sr'))$('#sr').innerHTML=`<b>📰 ${esc(String(r.presse||'').slice(0,140))}</b><br>👥 ${esc(String(r.foule||'').slice(0,180))}<br><b>${b>=0?'+':''}${b} 😊 · ${a>=0?'+':''}${a} 💰</b>`;hud();save()}
+function render(){const b=$('#box');
+ if(tab==3){if(!$('#tx'))mairie();wfill();upd();return}
+ if(tab==4){const cap=10*nb(12),tot=me.units.tank+me.units.heli+me.units.jet,d=1-Math.min(.5,.08*nb(10));
+  b.innerHTML='<b>🚓 Véhicules de la ville</b>'+V.map((v,i)=>`<div class="row"><div class="av">${v.e}</div><div class="i"><b>${v.n}</b><small>${me.veh[v.k]}/${3*nb(v.need)} · ${v.c}💰 · ${v.d}</small></div><button data-v="${i}">Acheter</button></div>`).join('')+
+  `<b>🪖 Armée (${tot}/${cap}, 10 par Base)</b>`+U.map((u,i)=>`<div class="row"><div class="av">${u.e}</div><div class="i"><b>${u.n}</b> ×${me.units[u.k]}<small>${u.c}💰 ${u.mk}🧱 · ${u.tech&&!me.tech[u.tech]?'🔒 techno requise':'prêt'}</small></div><button data-u="${i}">Acheter</button></div>`).join('')+
+  '<b>🔬 Technologies (Labo requis, École = −8 %)</b>'+TE.map((t,i)=>`<div class="row"><div class="i"><b>${t.n}</b><small>${Math.floor(t.c*d)}💰</small></div><button data-t="${i}" ${me.tech[t.k]?'disabled':''}>${me.tech[t.k]?'✅ Acquise':'Rechercher'}</button></div>`).join('');return}
+ if(tab==1){const L=[...all(),me].sort((a,c)=>score(c)-score(a));b.innerHTML='<b>🏆 Classement mondial</b>'+L.map((c,i)=>`<div class="row"><b>#${i+1}</b><div class="av" style="border-color:${esc(c.col||'#fff')}">${esc(c.av||'🏙️')}</div><div class="i"><b>${esc(c.name)}</b>${allied(c)?' 🤝':''}<small>${esc(c.mayor||'')} · 👥${c.pop|0} ✨${c.lux|0} ⚔️${c.army|0} 🏅${c.pres|0}</small></div>${c==me?'👑':`<button data-a="war" data-id="${esc(c.id)}">⚔️</button><button data-a="ally" data-id="${esc(c.id)}">🤝</button><button data-a="trade" data-id="${esc(c.id)}">🔁</button>`}</div>`).join('')+'<p style="opacity:.6;font-size:13px">⚔️ ouvre la guerre (Mairie) · 🤝 alliance (+5 % revenus) · 🔁 100💰 contre 100🧱</p>'}
+ else{const E=[...feed,...lf].sort((a,c)=>c.t-a.t).slice(0,40);b.innerHTML=E.length?E.map(e=>`<div class="ev"><small>${new Date(e.t).toTimeString().slice(0,8)}</small>${esc(e.txt)}</div>`).join(''):'<p style="opacity:.6">Aucune déclaration pour l’instant.</p>'}}
+function setTab(n){tab=n;[1,2,3,4].forEach(k=>$('#t'+k).className=k==n?'on':'');render()}
+$('.tabs').onclick=e=>{const n=+(e.target.id||'t0').slice(1);if(n)setTab(n)};
+$('#box').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.v)buyV(+d.v);else if(d.u)buyU(+d.u);else if(d.t)buyT(+d.t);else if(d.a)act(d.a,d.id)};
+setInterval(()=>{if(!started)return;const r=calc(),n=Date.now(),sal=me.emp.reduce((a,b)=>a+b,0)*2,bo=1+me.lux/100+me.allies.length*.05+r.x/200;
+ me.hap=Math.max(0,Math.min(100,Math.round(85-me.tax*2.2+me.lux*.6+r.h+r.x/4+nb(7)*5+me.veh.fire*2+(n<me.hu?me.hb:0)-Math.max(0,me.pop-me.pol*8)/6)));
+ me.money=Math.max(0,me.money+Math.round((r.m*bo+me.pop*me.tax*.03)*1.7*Math.min(1.3,me.hap/70)-sal));me.mats+=Math.round(r.g*bo*1.7);if(!isFinite(me.money))me.money=0;tk++;
+ if(me.hap<25&&tk%10==0){const l=Math.floor(me.money*.08);me.money-=l;toast('😡 Émeutes ! −'+l+'💰 : baisse les taxes')}
+ if(tk%60==0&&me.grid.some(x=>x)){const l=Math.floor(me.money*.12*(1-Math.min(.8,me.veh.fire*.3)));me.money-=l;log(`🔥 Incendie à ${me.name} ! (−${l}💰${me.veh.fire?', les pompiers limitent les dégâts':''})`);toast('🔥 Incendie ! −'+l+'💰')}
+ if(tk%15==0&&!bt)syncA();hud();if(tk%3==0)save();bots.forEach(b=>{b.money+=40;b.mats+=6});
+ if(tk%8==0){const b=bots[tk/8%4|0],k=['army','pol','lux'][Math.random()*3|0];b[k]+=2;b.pop+=3;if(tab==1)render()}
+ if(tk%25==0){const a=bots[Math.random()*4|0],c=bots[Math.random()*4|0];if(a!=c)lf.unshift({t:n,txt:`⚔️ ${a.name} déclare la guerre à ${c.name} !`});if(tab==2)render()}},1000);
+onerror=m=>toast('Erreur : '+m);render();
+</script><script>
+let peer=null,conns={};
+function netStart(retry){if(!window.Peer){$('#myid').textContent='hors ligne';return toast('Réseau indisponible (PeerJS non chargé).')}
+ if(!localStorage.cid||retry)localStorage.cid='cite-'+Math.random().toString(36).slice(2,7);
+ peer=new Peer(localStorage.cid);
+ peer.on('open',id=>{uid=id;$('#myid').textContent=id;render();const j=new URLSearchParams(location.search).get('join');if(j)join(j)});
+ peer.on('connection',hook);
+ peer.on('error',e=>{if(e.type=='unavailable-id'){peer.destroy();netStart(1)}else if(e.type=='peer-unavailable')toast('ID introuvable ou ami hors ligne.');else toast('Réseau : '+e.type)})}
+function hook(c){c.on('open',()=>{conns[c.peer]=c;c.send({t:'city',d:me});toast('🔗 '+c.peer+' connecté !')});
+ c.on('data',m=>onMsg(c,m));c.on('close',()=>{delete conns[c.peer];delete others[c.peer];render()})}
+function join(id){id=String(id||'').trim();if(!peer||!id)return toast('Entre l’ID d’un ami.');if(id==uid)return toast('C’est ton propre ID.');if(conns[id])return toast('Déjà connecté.');hook(peer.connect(id,{reliable:true}))}
+function onMsg(c,m){const id=c.peer;if(!m||typeof m!='object')return;
+ if(m.t=='city'&&m.d&&Array.isArray(m.d.grid)){others[id]={...m.d,id};render()}
+ else if(m.t=='log'&&m.o){lf.unshift({t:+m.o.t||Date.now(),txt:String(m.o.txt).slice(0,300)});render()}
+ else if(m.t=='raid'){const g=Math.min(+m.g||0,me.money*.5),l=Math.min(+m.l||0,me.mats*.5);me.money-=g;me.mats-=l;toast(`⚠️ ${String(m.by).slice(0,20)} vous a pillé ! −${g|0}💰 −${l|0}🧱`);hud();save()}
+ else if(m.t=='ally'){const i=me.allies.indexOf(id);if(m.on&&i<0)me.allies.push(id);if(!m.on&&i>=0)me.allies.splice(i,1);render()}
+ else if(m.t=='trade'){if(started&&me.mats>=100){me.mats-=100;me.money+=100;c.send({t:'tradeok'});hud();save()}else c.send({t:'tradeno'})}
+ else if(m.t=='tradeok'){me.mats+=100;hud();save();toast('🔁 Échange accepté !')}
+ else if(m.t=='tradeno'){me.money+=100;hud();toast('Échange refusé (pas assez de matériaux).')}}
+function wire(){}
+function save(){if(!started)return;try{localStorage.cite3=JSON.stringify(me)}catch(e){}}
+function log(txt){const o={t:Date.now(),txt};lf.unshift(o);if(lf.length>80)lf.pop();Object.values(conns).forEach(c=>c.open&&c.send({t:'log',o}));render()}
+function mod(c,dm,dg){c.money=Math.max(0,c.money+dm);c.mats=Math.max(0,c.mats+dg);const k=conns[c.id];if(!c.bot&&k&&k.open)k.send({t:'raid',g:-dm,l:-dg,by:me.name})}
+function act(a,id){const c=all().find(x=>x.id==id);if(!c)return;
+ if(a=='war'){wt=id;setTab(3);return toast('Choisis tes unités et lance l’attaque.')}
+ if(a=='ally'){const on=!me.allies.includes(id);if(on)me.allies.push(id);else me.allies=me.allies.filter(x=>x!=id);if(conns[id]&&conns[id].open)conns[id].send({t:'ally',on});log(`${on?'🤝':'💔'} ${me.name} ${on?'s’allie avec':'rompt son alliance avec'} ${c.name}`)}
+ if(a=='trade'){if(me.money<100)return toast('Il faut 100💰');
+  if(c.bot){if(c.mats<100)return toast('Échange impossible.');me.money-=100;me.mats+=100;c.money+=100;c.mats-=100;log(`🔁 ${me.name} échange 100💰 contre 100🧱 avec ${c.name}`)}
+  else if(conns[id]&&conns[id].open){me.money-=100;conns[id].send({t:'trade'});toast('Offre envoyée…')}}
+ hud();save();render()}
+setInterval(()=>{if(started)Object.values(conns).forEach(c=>c.open&&c.send({t:'city',d:me}))},3000);
+$('#cp').onclick=()=>{const t=uid;navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('ID copié !'),()=>toast('Ton ID : '+t)):toast('Ton ID : '+t)};
+$('#fj').onclick=()=>join($('#fid').value);
+function connect(){try{const d=JSON.parse(localStorage.cite3||'null');if(d&&d.name){Object.assign(me,d);go()}}catch(e){}netStart()}
+connect();
+</script>
+</body></html>
